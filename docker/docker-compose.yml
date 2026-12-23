@@ -15,7 +15,8 @@ services:
     # Browser profiles; counts towards mem_limit, like /dev/shm.
     tmpfs: ["/tmp:size=1g,mode=1777"]
     shm_size: 1g
-    mem_limit: 4g
+    # The smoke test alone peaks near 4 GB; real pages are heavier.
+    mem_limit: 6g
     cpus: 3
     pids_limit: 2048
     # 60 s for running requests (BROWSER_SHUTDOWN_DRAIN_MS) and 30 s to close the browsers.
