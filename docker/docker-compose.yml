@@ -1,0 +1,28 @@
+# Local development. The server runs infra-ansible/roles/uye_deploy/files/compose/trawl.yml;
+# keep the privileges and limits of both files equal.
+name: infra-trawl
+
+services:
+  trawl:
+    # A local build is unsigned; on the server uye-deploy installs only signed images.
+    image: ghcr.io/uye-ltd/trawl:${TRAWL_IMAGE_TAG:-dev}
+    build:
+      context: ./trawl
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    # Browser profiles; counts towards mem_limit, like /dev/shm.
+    tmpfs: ["/tmp:size=1g,mode=1777"]
+    shm_size: 1g
+    # The smoke test alone peaks near 4 GB; real pages are heavier.
+    mem_limit: 6g
+    cpus: 3
+    pids_limit: 2048
+    # 60 s for running requests (BROWSER_SHUTDOWN_DRAIN_MS) and 30 s to close the browsers.
+    stop_grace_period: 100s
+    environment:
+      RESIDENTIAL_PROXY_URL: ${RESIDENTIAL_PROXY_URL:-}
+      BROWSER_GEOIP_IP: ${BROWSER_GEOIP_IP:-}
+    # The API has no login and opens internal addresses too: never publish it beyond loopback.
+    ports: ["127.0.0.1:${TRAWL_PORT:-8191}:8191"]
