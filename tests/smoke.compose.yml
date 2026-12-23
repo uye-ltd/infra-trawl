@@ -1,0 +1,24 @@
+# tests/smoke.sh: production privileges from docker/docker-compose.yml on a network without internet.
+services:
+  trawl:
+    restart: "no"
+    ports: !reset []
+    networks: [smoke]
+    environment:
+      # Eight entries of one gateway, as on the server.
+      RESIDENTIAL_PROXY_URL: "http://t1:x@gateway:3128,http://t2:x@gateway:3128,http://t3:x@gateway:3128,\
+        http://t4:x@gateway:3128,http://t5:x@gateway:3128,http://t6:x@gateway:3128,http://t7:x@gateway:3128,\
+        http://t8:x@gateway:3128"
+      # The network has no way to look the address up.
+      BROWSER_GEOIP_IP: 8.8.8.8
+  web:
+    image: docker.io/library/python:3.14-alpine
+    command: [python, -u, /web.py]
+    init: true
+    volumes: ["./web.py:/web.py:ro", "./checks.py:/checks.py:ro"]
+    networks:
+      smoke:
+        aliases: [gateway, page.test, walled.test, refused.test, refused2.test]
+networks:
+  smoke:
+    internal: true

@@ -1,0 +1,9 @@
+version: 2
+updates:
+  # New TRAWL versions. Read the release notes before a merge: it is a production deploy.
+  - package-ecosystem: docker
+    directory: /docker/trawl
+    schedule: {interval: weekly}
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: monthly}
