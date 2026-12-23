@@ -21,9 +21,17 @@ started=$SECONDS
 echo "ok healthy after $((SECONDS - started)) s"
 
 "${compose[@]}" exec -T web python /checks.py
+# The peak includes reclaimable file cache; anon and shmem (profiles in /tmp, /dev/shm) are not.
 # shellcheck disable=SC2016 # expanded in the container
-"${compose[@]}" exec -T trawl sh -c \
-    'cd /sys/fs/cgroup && echo "memory peak $(($(cat memory.peak) / 1048576)) MiB, pids peak $(cat pids.peak 2>/dev/null || cat pids.current)"'
+"${compose[@]}" exec -T trawl sh -euc '
+    cd /sys/fs/cgroup
+    mib() { echo "$(($1 / 1048576)) MiB"; }
+    field() { sed -n "s/^$1 //p" "$2"; }
+    echo "memory: peak $(mib "$(cat memory.peak)"), now anon $(mib "$(field anon memory.stat)")," \
+        "shmem $(mib "$(field shmem memory.stat)"), file $(mib "$(field file memory.stat)")"
+    echo "pids: peak $(cat pids.peak 2>/dev/null || cat pids.current)"
+    kills=$(field oom_kill memory.events)
+    if [ "$kills" != 0 ]; then echo "FAIL memory: $kills processes killed" >&2; exit 1; fi'
 
 # A running request finishes, then the container exits by itself.
 "${compose[@]}" exec -T web python /checks.py slow & request=$!
